@@ -55,6 +55,20 @@ func (opts formatOptions) CanFormatDiffSlice(v *valueNode) bool {
 	// Check whether we provide specialized diffing for this type.
 	switch t.Kind() {
 	case reflect.String:
+		const maxCompactLength = 64
+		if vx.Len() <= maxCompactLength && vy.Len() <= maxCompactLength {
+			sx, sy := vx.String(), vy.String()
+			if strings.IndexFunc(sx+sy, func(r rune) bool {
+				return !unicode.IsPrint(r) || r == utf8.RuneError
+			}) < 0 {
+				es := diff.Difference(len(sx), len(sy), func(ix, iy int) diff.Result {
+					return diff.BoolResult(sx[ix] == sy[iy])
+				})
+				if es.Dist() > len(es)-es.Dist() {
+					return false
+				}
+			}
+		}
 	case reflect.Array, reflect.Slice:
 		// Only slices of primitive types have specialized handling.
 		switch t.Elem().Kind() {

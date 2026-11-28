@@ -118,6 +118,22 @@ type test struct {
 	reason    string       // The reason for the expected outcome
 }
 
+func TestDiffCompactStringReplacement(t *testing.T) {
+	type record struct{ ID string }
+	for _, tt := range []struct{ x, y string }{
+		{"e93d2d8b-7d2a-4c62-967a-b189347a4fa2", "7e93c401-4e27-3b83-7edc-2dd0803c39b3"},
+		{"217d67ef-d686-4107-ab35-347ed6c91a22", "68416ab-a20e-48ae-afaa-8df7b91a4af3"},
+	} {
+		for _, diff := range []string{cmp.Diff(tt.x, tt.y), cmp.Diff(record{tt.x}, record{tt.y})} {
+			if strings.Contains(diff, "strings.Join") ||
+				!strings.Contains(diff, strconv.Quote(tt.x)) ||
+				!strings.Contains(diff, strconv.Quote(tt.y)) {
+				t.Errorf("expected both full strings in the diff, got:\n%s", diff)
+			}
+		}
+	}
+}
+
 func TestDiff(t *testing.T) {
 	var tests []test
 	tests = append(tests, comparerTests()...)
